@@ -1,6 +1,10 @@
+import * as DocumentPicker from "expo-document-picker";
+import { documentMime, feedback, saveDocument, message } from "../../src/services/deviceService";
+import { DeviceButton } from "../../src/components/DeviceUI";
 import React, { useMemo, useRef, useState } from "react";
 import {
   Pressable,
+  ActivityIndicator,
   ScrollView,
   StatusBar,
   Text,
@@ -15,7 +19,12 @@ import { styles } from "../../src/styles/styles";
 
 export default function RegistrationPage() {
   const router = useRouter();
-  const { events, reserveSeat } = useEventInventory();
+  const { events, registerSeat } = useEventInventory();
+  const [asset,setAsset]=useState<DocumentPicker.DocumentPickerAsset|null>(null);
+  const [picking,setPicking]=useState(false);
+  async function pickDocument(){setPicking(true);setSaveError('');try{const result=await DocumentPicker.getDocumentAsync({type:['application/pdf','image/jpeg','image/png','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document'],copyToCacheDirectory:true,multiple:false});if(!result.canceled){documentMime(result.assets[0]);setAsset(result.assets[0]);}}catch(e){setSaveError(message(e));}finally{setPicking(false);}}
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
   const submittedRef = useRef(false);
   const { id } = useLocalSearchParams<{ id?: string | string[] }>();
   const [name, setName] = useState("");
@@ -40,27 +49,40 @@ export default function RegistrationPage() {
     }
   };
 
-  const submitRegistration = () => {
+  const submitRegistration = async () => {
     if (!event || !canSubmit || submittedRef.current) {
       return;
     }
 
-    // Hanya kurangi satu kursi per satu konfirmasi pendaftaran.
     submittedRef.current = true;
-    reserveSeat(event.id);
-
+    setSaving(true);setSaveError('');
+    let regId:string;
+    try {
+      regId=await registerSeat(event.id, name, nim);
+    } catch (error) {
+      void feedback(false);
+      submittedRef.current = false;
+      setSaveError(error instanceof Error ? error.message : 'Gagal mendaftar');
+      setSaving(false);
+      return;
+    }
+    let uploadWarning="";
+    if(asset){try{await saveDocument(regId,asset);}catch(e){uploadWarning="Pendaftaran berhasil, lampiran gagal: "+message(e)+". Coba ulang di Event Saya.";}}
+    void feedback(true);
     router.replace({
       pathname: "/success",
       params: {
         eventId: String(event.id),
         name: name.trim(),
+        uploadWarning,
+        registrationId:regId,
       },
     });
   };
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
-      <StatusBar barStyle="dark-content" backgroundColor="#F7F7FC" />
+      <StatusBar barStyle="dark-content" />
 
       <ScrollView
         keyboardShouldPersistTaps="handled"
@@ -70,13 +92,13 @@ export default function RegistrationPage() {
           <Pressable style={styles.backButton} onPress={goBack}>
             <Text style={styles.backButtonText}>‹</Text>
           </Pressable>
-          <Text style={styles.navTitle}>Registration</Text>
+          <Text style={styles.navTitle}>Pendaftaran</Text>
           <View style={styles.navSpacer} />
         </View>
 
         <View style={styles.formHero}>
           <Text style={styles.formHeroEmoji}>📝</Text>
-          <Text style={styles.formHeroTitle}>Reserve your seat</Text>
+          <Text style={styles.formHeroTitle}>Amankan tempatmu</Text>
           <Text style={styles.formHeroText}>
             {event?.title ?? "Campus Event"}
           </Text>
@@ -86,7 +108,7 @@ export default function RegistrationPage() {
         </View>
 
         <View style={styles.formCard}>
-          <Text style={styles.inputLabel}>FULL NAME</Text>
+          <Text style={styles.inputLabel}>NAMA LENGKAP</Text>
           <TextInput
             value={name}
             onChangeText={setName}
@@ -105,33 +127,27 @@ export default function RegistrationPage() {
             style={styles.formInput}
           />
 
-          <View style={styles.formStateBox}>
-            <Text style={styles.formStateTitle}>State aktif</Text>
-            <Text style={styles.formStateText}>
-              name = {name || "(kosong)"} | nim = {nim || "(kosong)"}
-            </Text>
-          </View>
+          <Text style={[styles.inputLabel,styles.inputLabelSpacing]}>LAMPIRAN (OPSIONAL)</Text>
+          <DeviceButton label={picking?"Memilih...":"Pilih dokumen"} disabled={saving||picking} onPress={()=>void pickDocument()}/>
+          {asset&&<><Text>{asset.name} • {asset.size??"?"} byte</Text><Text>{documentMime(asset)}</Text><DeviceButton label="Hapus pilihan" disabled={saving} onPress={()=>setAsset(null)}/></>}
         </View>
 
         <Pressable
-          disabled={!canSubmit}
+          disabled={!canSubmit || saving || picking}
           onPress={submitRegistration}
           style={({ pressed }) => [
             styles.primaryWideButton,
-            !canSubmit && styles.disabledButton,
+            (!canSubmit || saving) && styles.disabledButton,
             pressed && canSubmit && { opacity: 0.8 },
           ]}
         >
           <Text style={styles.primaryWideButtonText}>
-            Confirm Registration
+            {saving ? "Menyimpan..." : "Konfirmasi Pendaftaran"}
           </Text>
         </Pressable>
 
-        <Text style={styles.formHint}>
-          Setelah konfirmasi, useState pada EventProvider mengurangi seat sebanyak 1,
-          lalu router.replace() membuka halaman Success. Kembali ke Home untuk melihat
-          jumlah kursi terbaru.
-        </Text>
+        {!!saveError && <Text style={{color: '#B42318', marginTop: 12}}>{saveError}</Text>}
+        <Text style={styles.formHint}>Periksa kembali nama, NIM, dan lampiran sebelum mendaftar.</Text>
       </ScrollView>
     </SafeAreaView>
   );

@@ -1,6 +1,10 @@
 node_modules/
 .expo/
-dist/
-web-build/
+.env
+.env.*
+!.env.example
 *.log
-.DS_Store
+
+# Firebase credentials/config (set up locally)
+google-services.json
+*service-account*.json

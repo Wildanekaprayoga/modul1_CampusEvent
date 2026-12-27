@@ -41,12 +41,12 @@ export default function EventDetailPage() {
   if (!event) {
     return (
       <SafeAreaView style={styles.safeArea}>
-        <StatusBar barStyle="dark-content" backgroundColor="#F7F7FC" />
+        <StatusBar barStyle="dark-content" />
         <View style={styles.centerState}>
           <Text style={styles.centerEmoji}>⏳</Text>
           <Text style={styles.centerTitle}>Loading event...</Text>
           <Text style={styles.centerText}>
-            Data event dicari berdasarkan dynamic route /event/[id].
+            Informasi event sedang dimuat atau tidak tersedia.
           </Text>
           <Pressable style={styles.secondaryWideButton} onPress={goBack}>
             <Text style={styles.secondaryWideButtonText}>Back</Text>
@@ -58,7 +58,7 @@ export default function EventDetailPage() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
-      <StatusBar barStyle="dark-content" backgroundColor="#F7F7FC" />
+      <StatusBar barStyle="dark-content" />
 
       <ScrollView contentContainerStyle={styles.detailPage}>
         <View style={styles.navRow}>
@@ -66,7 +66,7 @@ export default function EventDetailPage() {
             <Text style={styles.backButtonText}>‹</Text>
           </Pressable>
 
-          <Text style={styles.navTitle}>Event Detail</Text>
+          <Text style={styles.navTitle}>Detail Event</Text>
 
           <Pressable
             style={[
@@ -132,14 +132,6 @@ export default function EventDetailPage() {
               <Text style={styles.detailInfoValue}>{event.seats} seats</Text>
             </View>
           </View>
-        </View>
-
-        <View style={styles.moduleProofCard}>
-          <Text style={styles.moduleProofTitle}>Modul 2 proof</Text>
-          <Text style={styles.moduleProofText}>
-            useLocalSearchParams mengambil id route, useEffect mencari data event,
-            dan useState menyimpan event serta status favorite.
-          </Text>
         </View>
 
         <Pressable

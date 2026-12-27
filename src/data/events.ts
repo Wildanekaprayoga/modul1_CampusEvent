@@ -12,6 +12,9 @@ export interface EventItem {
   time: string;
   location: string;
   seats: number;
+  latitude?: number | null;
+  longitude?: number | null;
+  check_in_radius_m?: number;
   description: string;
   emoji: string;
   accentColor: string;

@@ -1,88 +1,39 @@
-# CampusEvent - Demo Modul 2 (Expo SDK 57)
+# CampusEvent
 
-Project ini adalah **lanjutan project CampusEvent dari Modul 1**. Tampilan dan data event dari Modul 1 tetap dipakai, lalu pada Modul 2 ditambahkan State, Hooks, Expo Router, dynamic route, dan navigasi antar-page.
+Aplikasi kegiatan kampus: eksplorasi event, pendaftaran, kalender, presensi, lampiran, penyimpanan aman, dan notifikasi.
 
-## Jalankan project
-
-Pastikan Node.js minimal 22.13.x, lalu di folder yang ada `package.json` jalankan:
-
-```bash
+## Menjalankan saat pengembangan
+Buka folder yang berisi package.json. Node.js minimal 22.13.0.
+```cmd
 npm install
-npx expo install --fix
-npx expo start -c --go
+npm run typecheck
+npm test
+npx expo start --go --tunnel -c
 ```
+Expo Go untuk pengembangan; notifikasi push jarak jauh Android diuji di build mandiri.
 
-Scan QR menggunakan Expo Go.
-
-## Struktur utama Modul 2
-
-```text
-app/
-├── _layout.tsx
-├── index.tsx
-├── event/
-│   └── [id].tsx
-├── register/
-│   └── [id].tsx
-└── success.tsx
-
-src/
-├── data/events.ts
-└── styles/styles.ts
+## Membuat APK Android mandiri (tanpa Expo Go)
+```cmd
+npx eas-cli@latest login
+npx eas-cli@latest build --platform android --profile preview
 ```
+Login menggunakan akun yang memiliki akses ke project EAS yang telah tertaut. Jangan jalankan eas init atau ubah package/slug/projectId tanpa mengatur kembali Firebase/EAS. Profil preview menghasilkan APK release internal, bukan development client. Variabel EXPO_PUBLIC yang memang publik disertakan pada profil preview agar bundle mandiri dapat terhubung ke Supabase. Jangan tambahkan secret/service-role key ke file aplikasi. Konfigurasi FCM untuk remote push tetap harus aktif pada akun EAS yang berwenang.
 
-## Kriteria demo Modul 2 yang diterapkan
+Setelah build berhasil, unduh APK dari halaman EAS, instal pada Android, dan buka ikon CampusEvent. Metro/tunnel tidak diperlukan untuk APK preview. Jika sudah ada APK versi lama, update dengan APK bertanda tangan sama. Jika tanda tangan berbeda, Android mungkin menolak pemasangan; hapus aplikasi lama hanya setelah memastikan data lokal yang diperlukan telah diamankan.
 
-1. **useState**
-   - `app/index.tsx`: search dan selectedCategory.
-   - `app/event/[id].tsx`: event dan isFavorite.
-   - `app/register/[id].tsx`: name dan nim.
+## Branding
+- app.json: nama CampusEvent, ikon launcher, adaptive icon Android, dan ikon notifikasi.
+- assets/icon.png: ikon utama beresolusi 1024x1024.
+- assets/adaptive-icon.png: foreground transparan Android.
+- assets/notification-icon.png: ikon notifikasi putih transparan.
+- Package Android, slug internal, EAS Project ID, owner, dan Firebase config dipertahankan agar kredensial tetap kompatibel.
+- Penjelasan praktikum dipindahkan ke dokumentasi sumber; layar aplikasi hanya menampilkan fungsi pengguna dan diagnostik notifikasi.
+- Pengingat, Receiver/Payload, pengiriman push, dan penyimpanan token tetap tersedia agar fungsi dapat diuji.
 
-2. **useEffect**
-   - `app/event/[id].tsx`: mengambil event berdasarkan parameter `id` setiap kali route id berubah.
+## Database
+Konfigurasi Supabase lama dipertahankan. Jika sudah berfungsi, tidak perlu menjalankan schema lagi. Untuk cek instalasi SQL, gunakan supabase/CEK_HASIL.sql pada proyek yang benar. GPS presensi memerlukan koordinat event yang sesuai dan izin perangkat.
 
-3. **router.push()**
-   - Home → Event Detail.
-   - Home / Event Detail → Registration.
+## Panduan pengujian
+Dokumentasi sebelumnya tersedia di folder docs (bukan bagian dari UI aplikasi). Petunjuk lama dapat menyebut struktur folder atau branding yang sudah berubah. Untuk menjalankan dan membuat APK, ikuti README utama ini.
 
-4. **router.back()**
-   - Tombol back pada Event Detail dan Registration.
-
-5. **1 fungsi Expo Router lain**
-   - `router.canGoBack()` untuk mengecek apakah halaman sebelumnya tersedia.
-   - `router.replace()` untuk mengganti Registration → Success dan Success → Home.
-
-6. **_layout.tsx dan <Stack.Screen>**
-   - `app/_layout.tsx` mendefinisikan seluruh page di dalam Stack.
-
-7. **Dynamic route + useLocalSearchParams**
-   - `event/[id].tsx` dan `register/[id].tsx` menerima parameter id event.
-
-## Alur demo paling mudah
-
-1. Buka Home.
-2. Gunakan search atau pilih kategori untuk menunjukkan `useState`.
-3. Tekan **Details** untuk menunjukkan `router.push()` dan dynamic route.
-4. Tekan ikon hati untuk menunjukkan perubahan state.
-5. Tekan tombol back untuk menunjukkan `router.back()` dan `router.canGoBack()`.
-6. Masuk lagi ke detail lalu tekan **Join This Event**.
-7. Isi nama dan NIM, lalu **Confirm Registration**.
-8. Halaman berpindah dengan `router.replace()` ke Success.
-9. Tekan **Back to Home**.
-
-## Materi Modul 1 tetap dipertahankan
-
-- Type / Interface
-- Array of Objects
-- Custom Function
-- `.map()` dan `.filter()`
-- Conditions
-- TextInput dan Pressable
-- External Styling
-- Inline / conditional Styling
-- ScrollView
-
-
-### Demo fitur seats berkurang
-
-Register berhasil akan mengurangi jumlah `seats` event sebanyak 1 menggunakan `EventProvider` + React `useState`. Angka terbaru terlihat di halaman Success, Home, serta Event Detail. Ini hanya simulasi selama aplikasi sedang dibuka; refresh akan mengembalikan data awal. Tidak perlu menambah dependency baru untuk fitur ini.
+TypeScript dan unit test routing telah diperiksa; keberhasilan instalasi APK, pengiriman push, permissions, GPS, kalender, dan koneksi database tetap harus diuji langsung di perangkat Android. File ini adalah kode sumber siap build, bukan APK hasil build yang telah ditandatangani.
